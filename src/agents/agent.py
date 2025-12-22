@@ -11,7 +11,8 @@ from tools.rental_matching_tools import (
     search_listings,
     publish_rental_request,
     search_rental_requests,
-    smart_match
+    smart_match,
+    get_listing_details
 )
 from tools.slot_extraction_tool import extract_rental_slots
 from tools.hybrid_search_tool import hybrid_search
@@ -58,6 +59,7 @@ def build_agent(ctx=None):
         publish_rental_request,
         search_rental_requests,
         smart_match,
+        get_listing_details,
         extract_rental_slots,
         hybrid_search
     ]

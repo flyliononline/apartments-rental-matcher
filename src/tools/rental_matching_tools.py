@@ -22,7 +22,7 @@ def dict_to_str(data: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 def listing_to_str(listing) -> str:
-    """Convert Listing object to readable string."""
+    """Convert Listing object to readable string (detailed)."""
     if not listing:
         return "Not found"
     return f"""
@@ -41,6 +41,21 @@ Available from: {listing.available_from}
 Available to: {listing.available_to}
 Created at: {listing.created_at}
 """
+
+def listing_to_summary(listing) -> str:
+    """Convert Listing object to concise summary."""
+    if not listing:
+        return "Not found"
+    # Extract key amenities if available
+    amenities_summary = ""
+    if listing.amenities:
+        key_amenities = [k for k, v in listing.amenities.items() if v]
+        if key_amenities:
+            amenities_summary = f", 设施: {', '.join(key_amenities[:3])}"
+            if len(key_amenities) > 3:
+                amenities_summary += " 等"
+    
+    return f"🏠 房源 {listing.id}: {listing.title} | 📍 {listing.location} | 💰 ${listing.price_per_month}/月 | 🏡 {listing.property_type or '未指定'}{amenities_summary}"
 
 def rental_request_to_str(request) -> str:
     """Convert RentalRequest object to readable string."""
@@ -179,10 +194,12 @@ def search_listings(
         if not listings:
             return "No listings found matching your criteria."
         
-        result = f"Found {len(listings)} listing(s):\n"
+        result = f"🔍 找到 {len(listings)} 个房源：\n"
         for idx, listing in enumerate(listings, start=1):
-            result += f"\n--- Listing {idx} ---\n"
-            result += listing_to_str(listing)
+            result += f"\n{idx}. {listing_to_summary(listing)}"
+        
+        # Add instruction for viewing details
+        result += "\n\n💡 **提示**：要查看某个房源的详细信息，请说“查看房源 [ID]”，例如“查看房源 123”。"
         return result
     except Exception as e:
         return f"Error searching listings: {str(e)}"
@@ -448,3 +465,41 @@ def calculate_match_score(listing, request) -> float:
     Uses enhanced matching algorithm with configurable weights.
     """
     return calculate_enhanced_match_score(listing, request)
+
+# --- Tool 6: Get Listing Details ---
+@tool
+def get_listing_details(
+    listing_id: int,
+    runtime: ToolRuntime = None
+) -> str:
+    """
+    Get detailed information for a specific listing by ID.
+    
+    Args:
+        listing_id: The ID of the listing to retrieve.
+    
+    Returns:
+        A string with detailed listing information.
+    """
+    db = get_session()
+    try:
+        manager = ListingManager()
+        listing = manager.get_listing_by_id(db, listing_id)
+        if not listing:
+            return f"❌ 房源 ID {listing_id} 未找到。"
+        
+        result = f"📋 **房源详情 (ID: {listing.id})**\n"
+        result += listing_to_str(listing)
+        
+        # Add image hint if applicable
+        if listing.amenities and "image_urls" in listing.amenities:
+            urls = listing.amenities["image_urls"]
+            if urls:
+                result += f"\n🖼️ **图片链接**：{urls[0] if isinstance(urls, list) else urls}"
+                result += "\n（当前系统暂不支持直接查看图片，请复制链接到浏览器打开）"
+        
+        return result
+    except Exception as e:
+        return f"Error retrieving listing details: {str(e)}"
+    finally:
+        db.close()
