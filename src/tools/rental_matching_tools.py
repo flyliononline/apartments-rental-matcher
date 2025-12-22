@@ -7,6 +7,7 @@ from storage.database.db import get_session
 from storage.database.listing_manager import ListingManager, ListingCreate, ListingSearch
 from storage.database.rental_request_manager import RentalRequestManager, RentalRequestCreate, RentalRequestSearch
 from storage.database.match_manager import MatchManager, MatchCreate, MatchSearch
+from .matching_algorithm import calculate_enhanced_match_score
 
 # --- Helper functions ---
 def dict_to_str(data: Dict[str, Any]) -> str:
@@ -365,7 +366,7 @@ def smart_match(
             # Calculate match scores (simplified)
             matches = []
             for listing in listings:
-                score = calculate_match_score(listing, request)
+                score = calculate_enhanced_match_score(listing, request)
                 matches.append((listing, score))
             
             # Sort by score descending
@@ -413,7 +414,7 @@ def smart_match(
             # Calculate match scores
             matches = []
             for request in requests:
-                score = calculate_match_score(listing, request)
+                score = calculate_enhanced_match_score(listing, request)
                 matches.append((request, score))
             
             matches.sort(key=lambda x: x[1], reverse=True)
@@ -444,59 +445,6 @@ def smart_match(
 def calculate_match_score(listing, request) -> float:
     """
     Calculate a match score between a listing and a request.
-    Simple weighted average of factors.
+    Uses enhanced matching algorithm with configurable weights.
     """
-    score = 0.0
-    total_weight = 0
-    
-    # Location match (weight 0.3)
-    if listing.location and request.desired_location:
-        if listing.location.lower() == request.desired_location.lower():
-            score += 0.3
-            total_weight += 0.3
-        elif request.desired_location.lower() in listing.location.lower():
-            score += 0.2
-            total_weight += 0.3
-        else:
-            total_weight += 0.3
-    
-    # Price match (weight 0.3)
-    if listing.price_per_month and request.budget_min and request.budget_max:
-        if request.budget_min <= listing.price_per_month <= request.budget_max:
-            score += 0.3
-        elif listing.price_per_month < request.budget_min:
-            # Too cheap? maybe okay
-            score += 0.2
-        elif listing.price_per_month > request.budget_max:
-            # Too expensive, reduce score
-            score += 0.1
-        total_weight += 0.3
-    
-    # Property type match (weight 0.1)
-    if listing.property_type and request.desired_property_type:
-        if listing.property_type == request.desired_property_type:
-            score += 0.1
-        total_weight += 0.1
-    
-    # Room count match (weight 0.1)
-    if listing.room_count and request.min_room_count:
-        if listing.room_count >= request.min_room_count:
-            score += 0.1
-        total_weight += 0.1
-    
-    # Bathroom count match (weight 0.1)
-    if listing.bathroom_count and request.min_bathroom_count:
-        if listing.bathroom_count >= request.min_bathroom_count:
-            score += 0.1
-        total_weight += 0.1
-    
-    # Area match (weight 0.1)
-    if listing.area_sqm and request.min_area_sqm:
-        if listing.area_sqm >= request.min_area_sqm:
-            score += 0.1
-        total_weight += 0.1
-    
-    # Normalize if total_weight > 0
-    if total_weight > 0:
-        return score / total_weight
-    return 0.0
+    return calculate_enhanced_match_score(listing, request)
