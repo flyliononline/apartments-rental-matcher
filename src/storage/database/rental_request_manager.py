@@ -128,3 +128,7 @@ class RentalRequestManager:
             query = query.filter(RentalRequest.move_out_date >= search.move_out_date)
         
         return query.offset(skip).limit(limit).all()
+
+    def get_all_rental_requests(self, db: Session) -> List[RentalRequest]:
+        """Get all rental requests."""
+        return db.query(RentalRequest).all()

@@ -130,3 +130,7 @@ class ListingManager:
             query = query.filter(Listing.available_to >= search.available_to)
         
         return query.offset(skip).limit(limit).all()
+
+    def get_all_listings(self, db: Session) -> List[Listing]:
+        """Get all listings."""
+        return db.query(Listing).all()
