@@ -79,7 +79,7 @@ Return a valid JSON object matching the schema.
 ])
 
 @tool
-def extract_rental_slots(user_message: str, runtime: ToolRuntime = None) -> str:
+def extract_rental_slots(user_message: str, runtime: ToolRuntime = None) -> dict:
     """
     Extract rental-related slot information from user message.
     
@@ -87,7 +87,7 @@ def extract_rental_slots(user_message: str, runtime: ToolRuntime = None) -> str:
         user_message: The user's input text.
     
     Returns:
-        A JSON string containing extracted slots.
+        A dictionary containing extracted slots.
     """
     try:
         ctx = runtime.context if runtime else None
@@ -105,8 +105,8 @@ def extract_rental_slots(user_message: str, runtime: ToolRuntime = None) -> str:
         # Parse JSON
         parsed = parser.parse(response.content)
         
-        # Convert to string
-        return json.dumps(parsed, ensure_ascii=False, indent=2)
+        # Return as dictionary (not JSON string)
+        return parsed
     
     except Exception as e:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
