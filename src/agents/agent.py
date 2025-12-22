@@ -13,8 +13,8 @@ from tools.rental_matching_tools import (
     search_rental_requests,
     smart_match
 )
-# from tools.slot_extraction_tool import extract_rental_slots
-# from tools.hybrid_search_tool import hybrid_search
+from tools.slot_extraction_tool import extract_rental_slots
+from tools.hybrid_search_tool import hybrid_search
 
 LLM_CONFIG = "config/agent_llm_config.json"
 
@@ -57,7 +57,9 @@ def build_agent(ctx=None):
         search_listings,
         publish_rental_request,
         search_rental_requests,
-        smart_match
+        smart_match,
+        extract_rental_slots,
+        hybrid_search
     ]
     
     global in_memory_checkpointer

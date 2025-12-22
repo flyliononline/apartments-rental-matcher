@@ -93,7 +93,7 @@ class Document(Base):
     source_type = Column(String(50), nullable=False, comment="来源类型: listing, rental_request, knowledge")
     source_id = Column(Integer, nullable=True, comment="来源ID")
     content = Column(Text, nullable=False, comment="文档内容")
-    metadata = Column(JSON, nullable=True, comment="元数据")
+    doc_metadata = Column(JSON, nullable=True, comment="元数据")
     embedding = Column(JSON, nullable=True, comment="向量嵌入")
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     
