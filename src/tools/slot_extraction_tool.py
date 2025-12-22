@@ -53,7 +53,7 @@ def get_llm(ctx=None):
         api_key=api_key,
         base_url=base_url,
         temperature=cfg['config'].get('temperature', 0.7),
-        streaming=False,
+        streaming=True,
         timeout=cfg['config'].get('timeout', 600),
         extra_body={
             "thinking": {
@@ -99,14 +99,49 @@ def extract_rental_slots(user_message: str, runtime: ToolRuntime = None) -> dict
             format_instructions=parser.get_format_instructions()
         )
         
-        # Invoke LLM
-        response = llm.invoke(prompt.to_messages())
+        # Invoke LLM with streaming (required by integration)
+        messages = prompt.to_messages()
+        full_content = ""
+        for chunk in llm.stream(messages):
+            content = None
+            if hasattr(chunk, 'content'):
+                content = chunk.content
+            elif isinstance(chunk, str):
+                content = chunk
+            else:
+                # Try to get content attribute
+                try:
+                    content = chunk.content
+                except AttributeError:
+                    # Fallback to string representation
+                    content = str(chunk)
+            
+            # Handle case where content might be a list (multimodal)
+            if isinstance(content, list):
+                # Extract text parts
+                text_parts = []
+                for item in content:
+                    if isinstance(item, dict) and item.get('type') == 'text':
+                        text_parts.append(item.get('text', ''))
+                    elif isinstance(item, str):
+                        text_parts.append(item)
+                content = ''.join(text_parts)
+            elif content is None:
+                content = ""
+            
+            full_content += content
         
         # Parse JSON
-        parsed = parser.parse(response.content)
+        parsed = parser.parse(full_content)
         
-        # Return as dictionary (not JSON string)
-        return parsed
+        # Ensure we return a dictionary, not a Pydantic model or string
+        if hasattr(parsed, 'model_dump'):
+            # It's a Pydantic model instance
+            return parsed.model_dump()
+        else:
+            # It's already a dictionary
+            return parsed
     
     except Exception as e:
-        return json.dumps({"error": str(e)}, ensure_ascii=False)
+        # Return error as dictionary, not JSON string
+        return {"error": str(e)}
